@@ -18,10 +18,15 @@ Install (Docker and the Docker Compose plugin are required, no Internet needed)
   ./install-release.sh          # load the images for this machine's CPU
   ./install-release.sh -r       # ... and start Oktopus
   ./install-release.sh -s       # stop and remove the containers
+  ./install-release.sh -d       # stop, then remove the installed Oktopus images
 
 Default services started with -r: NATS, controller, MongoDB, MQTT, WebSockets,
 STOMP and their adapters, CWMP (ACS), socketio, frontend, nginx, file-server.
 Use --profiles to choose others (see ./install-release.sh -h).
+
+Removing the images: -d stops all containers and removes the Oktopus images this
+package installed. The third-party images (nats, mongo, nginx) are kept unless you
+also pass --include-third-party. Data directories are never touched.
 
 Notes
   - Port conflicts: edit the PORT_* values in .env, then ./install-release.sh -r.
