@@ -6,6 +6,7 @@ Contents
   oktopus-images_arm64_*.tar   Docker images for ARM 64-bit machines
   images.list                  image names as saved / as used by the compose file
   docker-compose-release.yaml  compose file for this release (images tagged @VERSION@)
+  .env                         host ports published by the containers (edit on port conflicts)
   .env.*                       per-service configuration (edit before starting)
   nats_config/                 NATS configuration and TLS certificates
   nginx.conf                   edge routing configuration
@@ -23,6 +24,7 @@ STOMP and their adapters, CWMP (ACS), socketio, frontend, nginx, file-server.
 Use --profiles to choose others (see ./install-release.sh -h).
 
 Notes
+  - Port conflicts: edit the PORT_* values in .env, then ./install-release.sh -r.
   - The NATS credentials, certificates and other secrets in this package are the
     project defaults. Replace them before exposing the system to a network.
   - Data is kept in ./mongo_data, ./nats_data, ./firmwares and ./images.

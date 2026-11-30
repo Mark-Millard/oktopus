@@ -108,7 +108,7 @@ TARBALL="$OUTDIR/oktopus_${NAME}.tar.gz"
 COMPOSE_SRC="$DEPLOY_DIR/docker-compose.yaml"
 INSTALL_SRC="$SCRIPT_DIR/install-release.sh"
 NOTES_TEMPLATE="$SCRIPT_DIR/ReleaseNotes.template.txt"
-for f in "$COMPOSE_SRC" "$INSTALL_SRC" "$NOTES_TEMPLATE" "$DEPLOY_DIR/nginx.conf" "$DEPLOY_DIR/nats_config/nats.cfg"; do
+for f in "$COMPOSE_SRC" "$INSTALL_SRC" "$NOTES_TEMPLATE" "$DEPLOY_DIR/nginx.conf" "$DEPLOY_DIR/.env" "$DEPLOY_DIR/nats_config/nats.cfg"; do
   [ -f "$f" ] || { echo "error: expected source file not found: $f" >&2; exit 1; }
 done
 
@@ -193,7 +193,7 @@ done
 echo "==> copying deployment files"
 cp -R "$DEPLOY_DIR/nats_config" "$RELDIR/nats_config"
 cp "$DEPLOY_DIR/nginx.conf" "$RELDIR/nginx.conf"
-for f in "$DEPLOY_DIR"/.env.*; do cp "$f" "$RELDIR/"; done
+for f in "$DEPLOY_DIR"/.env "$DEPLOY_DIR"/.env.*; do cp "$f" "$RELDIR/"; done
 mkdir -p "$RELDIR/firmwares" "$RELDIR/images"
 cp "$DEPLOY_DIR/images/logo.png" "$RELDIR/images/" 2>/dev/null || true
 

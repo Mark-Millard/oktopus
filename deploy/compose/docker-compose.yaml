@@ -4,8 +4,8 @@ services:
     image: "nats:latest"
     container_name: nats
     ports:
-      - 4222:4222
-      - 8222:8222
+      - ${PORT_NATS:?PORT_NATS must be set in .env}:4222
+      - ${PORT_NATS_MONITOR:?PORT_NATS_MONITOR must be set in .env}:8222
     command: -c /tmp/nats/config/nats.cfg
     env_file:
       - .env.nats
@@ -26,7 +26,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: controller
     ports:
-      - 8000:8000
+      - ${PORT_CONTROLLER:?PORT_CONTROLLER must be set in .env}:8000
     depends_on:
       - mongo_usp
     env_file:
@@ -44,7 +44,7 @@ services:
     image: mongo
     container_name: mongo_usp
     ports:
-      - 27017:27017
+      - ${PORT_MONGO:?PORT_MONGO must be set in .env}:27017
     networks:
       usp_network:
         ipv4_address: 172.16.235.4
@@ -62,8 +62,8 @@ services:
       dockerfile: build/Dockerfile
     container_name: mqtt
     ports:
-      - 1883:1883
-      - 8883:8883
+      - ${PORT_MQTT:?PORT_MQTT must be set in .env}:1883
+      - ${PORT_MQTT_TLS:?PORT_MQTT_TLS must be set in .env}:8883
     env_file:
       - .env.mqtt
     volumes:
@@ -80,7 +80,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: websockets
     ports:
-      - 8080:8080
+      - ${PORT_WS:?PORT_WS must be set in .env}:8080
     env_file:
       - .env.ws
     volumes:
@@ -97,7 +97,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: stomp
     ports:
-      - 61613:61613
+      - ${PORT_STOMP:?PORT_STOMP must be set in .env}:61613
     networks:
       usp_network:
         ipv4_address: 172.16.235.8
@@ -182,7 +182,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: socketio
     ports:
-      - 5000:5000
+      - ${PORT_SOCKETIO:?PORT_SOCKETIO must be set in .env}:5000
     env_file:
       - .env.socketio
     volumes:
@@ -201,7 +201,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: frontend
     ports:
-      - 3000:3000
+      - ${PORT_FRONTEND:?PORT_FRONTEND must be set in .env}:3000
     networks:
       usp_network:
         ipv4_address: 172.16.235.14
@@ -212,7 +212,7 @@ services:
     image: portainer/portainer-ce:latest
     container_name: portainer
     ports:
-      - 9443:9443
+      - ${PORT_PORTAINER:?PORT_PORTAINER must be set in .env}:9443
     networks:
       usp_network:
         ipv4_address: 172.16.235.15
@@ -228,7 +228,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: acs
     ports:
-      - 9292:9292
+      - ${PORT_ACS:?PORT_ACS must be set in .env}:9292
     env_file:
       - .env.acs
     volumes:
@@ -242,11 +242,9 @@ services:
     image: nginx:latest
     container_name: nginx
     ports:
-      - 80:80
+      - ${PORT_NGINX:?PORT_NGINX must be set in .env}:80
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf
-    extra_hosts:
-      - "host.docker.internal:host-gateway"
     networks:
       usp_network:
         ipv4_address: 172.16.235.17
@@ -258,7 +256,7 @@ services:
       dockerfile: build/Dockerfile
     container_name: file-server
     ports:
-      - 8004:8004
+      - ${PORT_FILE_SERVER:?PORT_FILE_SERVER must be set in .env}:8004
     volumes:
       - ./firmwares:/app/firmwares
       - ./images:/app/images

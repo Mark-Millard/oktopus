@@ -51,7 +51,7 @@ v1.2_20261116/
 ├── oktopus-images_arm64_v1.2_20261116.tar
 ├── images.list                  # "<saved ref> <ref used by the compose file>"
 ├── docker-compose-release.yaml  # no build: blocks, Oktopus images pinned to :v1.2
-├── .env.*   nats_config/   nginx.conf   firmwares/   images/
+├── .env   .env.*   nats_config/   nginx.conf   firmwares/   images/
 ├── install-release.sh           # mode 700
 └── ReleaseNotes.txt
 ```
@@ -90,5 +90,13 @@ cd <version>_<date>
 `nats,controller,cwmp,mqtt,stomp,ws,adapter,frontend`. Loading tags each image with the name in
 `images.list` and removes the temporary registry tag unless it was already on the machine.
 
-Published ports: frontend 3000, controller API 8000, nginx 80, file-server 8004, NATS 4222,
+### Changing host ports
+
+Host-side ports are set in `.env` (`PORT_NGINX`, `PORT_FRONTEND`, `PORT_CONTROLLER`, ...), which
+`docker-compose-release.yaml` requires; there are no defaults in the compose file. Edit the values,
+then run `./install-release.sh -r` again. Only the host side changes: containers still talk to each
+other on the standard ports, and nginx reaches frontend/controller/file-server over the compose
+network. For the source tree, edit `deploy/compose/.env` the same way.
+
+Default published ports: frontend 3000, controller API 8000, nginx 80, file-server 8004, NATS 4222,
 MQTT 1883/8883, WebSockets 8080, STOMP 61613, ACS 9292, socketio 5000, MongoDB 27017.
