@@ -95,6 +95,22 @@ images still in use are skipped with a warning. Data directories are never touch
 `nats,controller,cwmp,mqtt,stomp,ws,adapter,frontend`. Loading tags each image with the name in
 `images.list` and removes the temporary registry tag unless it was already on the machine.
 
+### NATS certificates
+
+The services talk to NATS over TLS using the files in `deploy/compose/nats_config/`
+(`rootCA.pem`, `cert.pem`, `key.pem`), which `make-release.sh` copies into every package. If they
+expire, every service silently fails to connect to NATS: the controller never opens port 8000 and
+nginx answers 502 on `/api`. To regenerate them (valid 10 years by default):
+
+```bash
+scripts/gen-nats-certs.sh --force                 # repo copy, then rebuild the release
+scripts/gen-nats-certs.sh --force <release>/nats_config   # fix an already installed package
+```
+
+Run `./install-release.sh -s && ./install-release.sh -r` afterwards. The CA private key is deleted
+after signing unless `--keep-ca-key` is given. Use `--san` to add the host name or address if
+clients connect to NATS from outside Docker.
+
 ### Changing host ports
 
 Host-side ports are set in `.env` (`PORT_NGINX`, `PORT_FRONTEND`, `PORT_CONTROLLER`, ...), which
