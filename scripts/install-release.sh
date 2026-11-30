@@ -23,6 +23,14 @@
 #   -r, --run            Also start the containers (detached)
 #   -s, --stop           Stop and remove the containers (no image is loaded). Data in
 #                        ./mongo_data, ./nats_data etc. is kept.
+#   -d, --delete-images  Stop and remove the containers, then remove the Oktopus images this
+#                        package installed (the oktopusp/*:<version> images listed in
+#                        images.list). Nothing is loaded. Images still used by other
+#                        containers are skipped with a warning. Data directories are kept.
+#   --include-third-party
+#                        With -d, also remove the bundled third-party images (nats, mongo,
+#                        nginx, ...). Off by default because other software on this machine
+#                        may use them.
 #   --profiles LIST      Comma-separated compose profiles to start/stop (default:
 #                        nats,controller,cwmp,mqtt,stomp,ws,adapter,frontend; or the
 #                        COMPOSE_PROFILES environment variable if set).
@@ -48,11 +56,15 @@ die() { echo "error: $*" >&2; exit 1; }
 
 RUN=0
 STOP=0
+DELETE=0
+THIRD=0
 PROFILES="${COMPOSE_PROFILES:-$DEFAULT_PROFILES}"
 while [ $# -gt 0 ]; do
   case "$1" in
     -r|--run) RUN=1; shift ;;
     -s|--stop) STOP=1; shift ;;
+    -d|--delete-images) DELETE=1; shift ;;
+    --include-third-party) THIRD=1; shift ;;
     --profiles) PROFILES="${2:?--profiles needs a value}"; shift 2 ;;
     -h|-help|--help) usage; exit 0 ;;
     *) echo "error: unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -60,6 +72,8 @@ while [ $# -gt 0 ]; do
 done
 
 [ "$RUN" -eq 0 ] || [ "$STOP" -eq 0 ] || { echo "error: -r/--run and -s/--stop cannot be combined" >&2; exit 2; }
+[ "$DELETE" -eq 0 ] || { [ "$RUN" -eq 0 ] && [ "$STOP" -eq 0 ]; } || { echo "error: -d/--delete-images cannot be combined with -r or -s" >&2; exit 2; }
+[ "$THIRD" -eq 0 ] || [ "$DELETE" -eq 1 ] || { echo "error: --include-third-party is only valid with -d/--delete-images" >&2; exit 2; }
 
 # --- prerequisites -----------------------------------------------------------
 
@@ -68,8 +82,8 @@ if ! docker info >/dev/null 2>&1; then
   die "cannot talk to the Docker daemon. Is it running, and is your user in the 'docker' group?
        (try: sudo usermod -aG docker \"\$USER\", then log out and back in)"
 fi
-if [ "$RUN" -eq 1 ] || [ "$STOP" -eq 1 ]; then
-  docker compose version >/dev/null 2>&1 || die "the 'docker compose' plugin is required for -r and -s"
+if [ "$RUN" -eq 1 ] || [ "$STOP" -eq 1 ] || [ "$DELETE" -eq 1 ]; then
+  docker compose version >/dev/null 2>&1 || die "the 'docker compose' plugin is required for -r, -s and -d"
 fi
 [ -f "$COMPOSE_FILE" ] || die "$COMPOSE_REL not found next to this script ($SCRIPT_DIR)"
 
@@ -82,6 +96,34 @@ if [ "$STOP" -eq 1 ]; then
   echo "==> stopping the containers (profiles: $PROFILES)"
   cd -- "$SCRIPT_DIR"
   "${COMPOSE[@]}" down --remove-orphans
+  exit 0
+fi
+
+# --- delete the installed images ---------------------------------------------------
+
+if [ "$DELETE" -eq 1 ]; then
+  [ -f "$LIST_FILE" ] || die "images.list not found next to this script ($SCRIPT_DIR)"
+  echo "==> stopping and removing the containers (all profiles)"
+  (cd -- "$SCRIPT_DIR" && env "COMPOSE_PROFILES=*" docker compose -f "./$COMPOSE_REL" down --remove-orphans)
+  removed=0; skipped=0
+  while read -r src dst; do
+    [ -n "${src:-}" ] || continue
+    # Oktopus images were retagged on install (src != dst); third-party ones keep their name.
+    if [ "$src" = "$dst" ] && [ "$THIRD" -eq 0 ]; then
+      echo "    keeping third-party image $dst (use --include-third-party to remove it)"
+      continue
+    fi
+    if ! docker image inspect "$dst" >/dev/null 2>&1; then
+      echo "    $dst is not installed"
+      continue
+    fi
+    if docker rmi "$dst" >/dev/null 2>&1; then
+      echo "    removed $dst"; removed=$((removed + 1))
+    else
+      echo "    warning: could not remove $dst (in use by another container?)" >&2; skipped=$((skipped + 1))
+    fi
+  done < "$LIST_FILE"
+  echo "==> removed $removed image(s), $skipped skipped"
   exit 0
 fi
 

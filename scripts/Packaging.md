@@ -84,7 +84,12 @@ cd <version>_<date>
 ./install-release.sh          # load the images for this CPU
 ./install-release.sh -r       # ... and start Oktopus
 ./install-release.sh -s       # stop and remove the containers (data kept)
+./install-release.sh -d       # stop, then remove the installed Oktopus images
 ```
+
+`-d` removes the `oktopusp/*` images listed in `images.list` after stopping every container; the
+third-party images (nats, mongo, nginx) are kept unless `--include-third-party` is also given, and
+images still in use are skipped with a warning. Data directories are never touched.
 
 `--profiles LIST` (or `COMPOSE_PROFILES`) selects the compose profiles; the default is
 `nats,controller,cwmp,mqtt,stomp,ws,adapter,frontend`. Loading tags each image with the name in
